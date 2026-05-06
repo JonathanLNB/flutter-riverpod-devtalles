@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class TodoScreen extends StatelessWidget {
+import '../../providers/todos_providers.dart';
+
+class TodoScreen extends ConsumerWidget {
   const TodoScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('State Provider + Providers'),
@@ -13,7 +15,9 @@ class TodoScreen extends StatelessWidget {
       body: const _TodoView(),
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.add),
-        onPressed: () {},
+        onPressed: () {
+          ref.read(todosProvider.notifier).createTodo();
+        },
       ),
     );
   }
@@ -24,6 +28,8 @@ class _TodoView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final currentFilter = ref.watch(todoCurrentFilterProvider);
+    final todoList = ref.watch(todosFilteredProvider(currentFilter));
     return Column(
       children: [
         const ListTile(
@@ -33,23 +39,33 @@ class _TodoView extends ConsumerWidget {
 
         SegmentedButton(
           segments: const [
-            ButtonSegment(value: "all", icon: Text('Todos')),
-            ButtonSegment(value: "completed", icon: Text('Invitados')),
-            ButtonSegment(value: "pending", icon: Text('No invitados')),
+            ButtonSegment(value: FilterType.all, icon: Text('Todos')),
+            ButtonSegment(value: FilterType.completed, icon: Text('Invitados')),
+            ButtonSegment(
+                value: FilterType.pending, icon: Text('No invitados')),
           ],
-          selected: <String>{"all"},
-          onSelectionChanged: (value) {},
+          selected: <FilterType>{currentFilter},
+          onSelectionChanged: (value) {
+            ref
+                .watch(todoCurrentFilterProvider.notifier)
+                .changeCurrentFilter(value.first);
+          },
         ),
         const SizedBox(height: 5),
 
         /// Listado de personas a invitar
         Expanded(
           child: ListView.builder(
+            itemCount: todoList.length,
             itemBuilder: (context, index) {
               return SwitchListTile(
-                  title: const Text('Juan carlos'),
-                  value: true,
-                  onChanged: (value) {});
+                  title: Text(todoList[index].description),
+                  value: todoList[index].done,
+                  onChanged: (value) {
+                    ref
+                        .read(todosProvider.notifier)
+                        .completeTodo(todoList[index].id);
+                  });
             },
           ),
         )
